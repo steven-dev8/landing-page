@@ -149,6 +149,7 @@ export default function SpotifyPlayer({ hidden }) {
   };
 
   const stateLabel = selection ? 'Preview' : current ? 'Now playing' : '';
+  const historyTitle = recent.length === 1 && !recent[0].played_at ? 'Featured track' : 'Recently played';
   const emptyLabel = !loaded ? 'Loading tracks…' : unavailable ? 'Can’t load tracks' : 'No recent tracks';
 
   return createPortal(
@@ -197,7 +198,7 @@ export default function SpotifyPlayer({ hidden }) {
         <div className="spotify-player__popover">
           <section className="spotify-player__panel" id="spotify-play-history" aria-labelledby="spotify-history-title">
             <header className="spotify-player__panel-head">
-              <h2 id="spotify-history-title">Recently played</h2>
+              <h2 id="spotify-history-title">{historyTitle}</h2>
             </header>
             {embed ? (
               <iframe
