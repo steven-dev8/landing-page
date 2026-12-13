@@ -6,6 +6,7 @@ import './projects.css';
 const technologyNames = {
   vue: 'Vue',
   azure: 'Azure',
+  cloudflare: 'Cloudflare Pages',
   go: 'Go',
   docker: 'Docker',
   postgres: 'PostgreSQL',
@@ -66,8 +67,11 @@ const projects = [
     id: 'resonance',
     title: 'Resonance',
     description: 'This portfolio pairs a 3D intro and scroll animations with a Go backend that powers the Spotify player.',
-    stack: ['react', 'threejs', 'vitejs', 'go', 'sqlite'],
-    links: [{ label: 'Back to top', url: '#home' }],
+    stack: ['react', 'threejs', 'vitejs', 'go', 'sqlite', 'cloudflare', 'azure'],
+    links: [
+      { label: 'Back to top', url: '#home' },
+      { label: 'GitHub', url: 'https://github.com/steven-dev8/landing-page' },
+    ],
   },
 ];
 

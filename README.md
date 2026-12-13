@@ -4,6 +4,7 @@ Steven's bilingual portfolio features an interactive 3D intro, project cards, a 
 
 - **Frontend:** React, Vite, Three.js, and CSS.
 - **Backend:** Go, SQLite, and the Spotify Web API. It refreshes Spotify access tokens automatically and keeps the five most recently played distinct tracks in SQLite.
+- **Infrastructure:** Cloudflare Pages for the frontend and Azure for the backend.
 
 ## Run locally
 
