@@ -83,6 +83,7 @@ func convert(t spotifyTrack) Track {
 }
 
 type service struct {
+	httpConfig          httpConfig
 	db                  *sql.DB
 	client              *http.Client
 	token               string
@@ -354,10 +355,13 @@ func jsonError(w http.ResponseWriter, status int, message string) {
 
 func (s *service) handler() http.Handler {
 	mux := http.NewServeMux()
-	if s.oauth != nil {
+	if s.oauth != nil && s.httpConfig.publicHost == "" {
 		mux.HandleFunc("GET /login", s.oauth.login)
 		mux.HandleFunc("GET /callback", s.oauth.callback)
 	}
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, "{\"status\":\"ok\"}\n")
+	})
 	mux.HandleFunc("GET /api/spotify/current", func(w http.ResponseWriter, r *http.Request) {
 		s.mu.RLock()
 		current, validUntil := s.current, s.currentValidUntil
@@ -399,26 +403,7 @@ func (s *service) handler() http.Handler {
 		}
 		json.NewEncoder(w).Encode(tracks)
 	})
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
-		host, _, err := net.SplitHostPort(r.Host)
-		if err != nil || (host != "127.0.0.1" && host != "localhost") {
-			jsonError(w, http.StatusForbidden, "Host não permitido")
-			return
-		}
-		if r.Header.Get("Origin") != "" {
-			jsonError(w, http.StatusForbidden, "Origem não permitida")
-			return
-		}
-		if strings.HasPrefix(r.URL.Path, "/api/spotify/") && r.Header.Get("Sec-Fetch-Site") == "cross-site" {
-			jsonError(w, http.StatusForbidden, "Origem não permitida")
-			return
-		}
-		mux.ServeHTTP(w, r)
-	})
+	return s.httpConfig.protect(mux)
 }
 func loadEnv(path string) error {
 	f, err := os.Open(path)
@@ -453,8 +438,19 @@ func loadEnv(path string) error {
 	return sc.Err()
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "healthcheck" {
+		cfg, err := readHTTPConfig()
+		if err != nil || !checkHealth(cfg.addr) {
+			os.Exit(1)
+		}
+		return
+	}
 	if err := loadEnv(".env"); err != nil {
 		log.Fatal("Não foi possível ler .env")
+	}
+	cfg, err := readHTTPConfig()
+	if err != nil {
+		log.Fatal(err)
 	}
 	clientID, clientSecret := os.Getenv("SPOTIFY_CLIENT_ID"), os.Getenv("SPOTIFY_CLIENT_SECRET")
 	if clientID == "" || clientSecret == "" || strings.ContainsAny(clientID+clientSecret, "\r\n") {
@@ -490,14 +486,16 @@ func main() {
 	if err := auth.load(); err != nil {
 		log.Fatal("Não foi possível ler a autorização salva")
 	}
-	s := &service{db: db, oauth: auth, client: client}
+	s := &service{db: db, oauth: auth, client: client, httpConfig: cfg}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	listener, err := net.Listen("tcp", "127.0.0.1:8888")
+	listener, err := net.Listen("tcp", cfg.addr)
 	if err != nil {
-		log.Fatal("Não foi possível iniciar servidor local")
+		log.Fatal("Não foi possível iniciar servidor HTTP")
 	}
+	pollDone := make(chan struct{})
 	go func() {
+		defer close(pollDone)
 		started := time.Now()
 		tick := time.NewTicker(activePollInterval)
 		defer tick.Stop()
@@ -512,14 +510,23 @@ func main() {
 		}
 	}()
 	server := &http.Server{Handler: s.handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
+	shutdownDone := make(chan struct{})
 	go func() {
+		defer close(shutdownDone)
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		server.Shutdown(shutdown)
+		if server.Shutdown(shutdown) != nil {
+			_ = server.Close()
+		}
 	}()
-	fmt.Println("Spotify API disponível em http://127.0.0.1:8888; autorize em http://127.0.0.1:8888/login")
+	log.Printf("Spotify API escutando em %s", listener.Addr())
+	if cfg.publicHost == "" {
+		log.Print("Autorize em http://127.0.0.1:8888/login")
+	}
 	if err = server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal("Servidor encerrado por erro")
 	}
+	<-shutdownDone
+	<-pollDone
 }
