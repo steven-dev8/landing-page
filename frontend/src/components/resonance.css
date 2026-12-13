@@ -50,6 +50,3 @@ main { display: flow-root; }
   from { opacity: 0; transform: translateY(30px) scale(0.85); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .resonance[data-intro-phase] { animation: none; }
-}

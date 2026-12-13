@@ -2,12 +2,21 @@ import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import { entertainmentCollection } from './entertainmentCollection.js';
 import { carouselState, carouselTarget } from './projectsScroll.js';
 import './entertainment.css';
+import { useSite } from '../sitePreferences.js';
 
-const motionQuery = '(prefers-reduced-motion: reduce)';
+const categoriesPt = {
+  Films: 'Filmes', Games: 'Jogos', Music: 'Música',
+};
+const factsPt = {
+  'Directed by': 'Direção', Year: 'Ano', Starring: 'Elenco',
+  Developer: 'Estúdio', Genre: 'Gênero', Artist: 'Artista', Album: 'Álbum',
+  'Action RPG': 'RPG de ação', 'Survival horror': 'Terror de sobrevivência',
+};
 const wheelGestureIdle = 160;
 const artDirectory = '/images/entertainment';
 
 export default function EntertainmentSection({ pending }) {
+  const { t } = useSite();
   const gallery = useRef(null);
   const topbar = useRef(null);
   const shelves = useRef([]);
@@ -17,7 +26,6 @@ export default function EntertainmentSection({ pending }) {
   useLayoutEffect(() => {
     const root = gallery.current;
     const bar = topbar.current;
-    const motion = matchMedia(motionQuery);
     const scenes = shelves.current.map((section) => ({
       section,
       rail: section.querySelector('.entertainment-shelf__rail'),
@@ -38,7 +46,6 @@ export default function EntertainmentSection({ pending }) {
       const indices = scenes.map(({ section, rail, travel }, shelfIndex) => {
         const top = section.getBoundingClientRect().top;
         if (top <= barHeight + 2) current = shelfIndex;
-        if (motion.matches) return 0;
         const { offset, index } = carouselState(barHeight - top, travel, rail.children.length);
         rail.style.transform = `translate3d(${-offset}px, 0, 0)`;
         return index;
@@ -50,7 +57,7 @@ export default function EntertainmentSection({ pending }) {
         current = scenes.length - 1;
       }
       setActiveShelf(current);
-      if (!motion.matches) setSelected((previous) => indices.every((index, i) => index === previous[i]) ? previous : indices);
+      setSelected((previous) => indices.every((index, i) => index === previous[i]) ? previous : indices);
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
     const measure = () => {
@@ -60,9 +67,8 @@ export default function EntertainmentSection({ pending }) {
         const { rail, section } = scene;
         const first = rail.firstElementChild;
         const last = rail.lastElementChild;
-        scene.travel = motion.matches ? 0 : last.getBoundingClientRect().left - first.getBoundingClientRect().left;
+        scene.travel = last.getBoundingClientRect().left - first.getBoundingClientRect().left;
         section.style.setProperty('--entertainment-travel', `${scene.travel}px`);
-        if (motion.matches) rail.style.removeProperty('transform');
       }
       schedule();
     };
@@ -72,7 +78,7 @@ export default function EntertainmentSection({ pending }) {
       wheelIdle = window.setTimeout(() => { wheelIdle = 0; }, wheelGestureIdle);
     };
     const onWheel = (event) => {
-      if (motion.matches || !event.cancelable || event.ctrlKey || event.shiftKey ||
+      if (!event.cancelable || event.ctrlKey || event.shiftKey ||
         !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
       if (wheelIdle) {
         holdWheel(event);
@@ -117,7 +123,6 @@ export default function EntertainmentSection({ pending }) {
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('hashchange', schedule);
     window.addEventListener('resize', measure);
-    motion.addEventListener('change', measure);
     measure();
     return () => {
       resize.disconnect();
@@ -125,17 +130,12 @@ export default function EntertainmentSection({ pending }) {
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('hashchange', schedule);
       window.removeEventListener('resize', measure);
-      motion.removeEventListener('change', measure);
       cancelAnimationFrame(frame);
       window.clearTimeout(wheelIdle);
     };
   }, []);
 
   const selectItem = (shelfIndex, itemIndex, behavior) => {
-    if (matchMedia(motionQuery).matches) {
-      setSelected((previous) => previous.map((selectedItem, index) => index === shelfIndex ? itemIndex : selectedItem));
-      return;
-    }
     const section = shelves.current[shelfIndex];
     const travel = parseFloat(section.style.getPropertyValue('--entertainment-travel')) || 0;
     const offset = carouselTarget(itemIndex, entertainmentCollection[shelfIndex].items.length, travel);
@@ -149,14 +149,14 @@ export default function EntertainmentSection({ pending }) {
       <div className="entertainment__header" ref={topbar}>
         <div className="entertainment__heading-group">
           <h2 id="entertainment-heading" className="entertainment__heading">
-            <span className="entertainment__label"><span aria-hidden="true">●</span> ENTERTAINMENT</span>
+            <span className="entertainment__label"><span aria-hidden="true">●</span> {t('ENTERTAINMENT', 'ENTRETENIMENTO')}</span>
           </h2>
-          <p className="entertainment__subtitle entertainment__label">My Favorites</p>
+          <p className="entertainment__subtitle entertainment__label">{t('My Favorites', 'Meus favoritos')}</p>
         </div>
-        <nav className="entertainment__nav" aria-label="Entertainment categories">
+        <nav className="entertainment__nav" aria-label={t('Entertainment categories', 'Categorias de entretenimento')}>
           {entertainmentCollection.map(({ id, name }, index) => (
             <a key={id} href={`#${id}`} aria-current={activeShelf === index ? 'location' : undefined}>
-              <span className="entertainment__label">{name}</span>
+              <span className="entertainment__label">{t(name, categoriesPt[name])}</span>
             </a>
           ))}
         </nav>
@@ -166,7 +166,7 @@ export default function EntertainmentSection({ pending }) {
           const item = items[selected[shelfIndex]];
           return (
             <section id={id} key={id} ref={(element) => { shelves.current[shelfIndex] = element; }}
-              className="entertainment-shelf" data-format={format} aria-label={name}>
+              className="entertainment-shelf" data-format={format} aria-label={t(name, categoriesPt[name])}>
               <div className="entertainment-shelf__frame">
                 <div className="entertainment-shelf__info" aria-live="polite">
                   <div className="entertainment-shelf__record" key={item.title}>
@@ -174,8 +174,8 @@ export default function EntertainmentSection({ pending }) {
                     <dl>
                       {labels.map((label, index) => (
                         <Fragment key={label}>
-                          <dt>{label}</dt>
-                          <dd>{item.facts[index]}</dd>
+                          <dt>{t(label, factsPt[label])}</dt>
+                          <dd>{t(item.facts[index], factsPt[item.facts[index]] ?? item.facts[index])}</dd>
                         </Fragment>
                       ))}
                     </dl>

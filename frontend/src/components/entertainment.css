@@ -72,7 +72,7 @@
   text-shadow: 0 0 8px rgb(255 255 255 / 52%), 0 0 18px rgb(255 255 255 / 30%);
 }
 
-@media screen and (prefers-reduced-motion: no-preference) {
+@media screen {
   .entertainment__nav a {
     transition: color 360ms ease, text-shadow 460ms ease;
   }
@@ -111,7 +111,7 @@
   text-shadow: 0 1px 6px rgb(0 0 0 / 85%);
 }
 
-@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 761px) {
   .entertainment-shelf__info::before {
     content: '';
     position: absolute;
@@ -304,7 +304,8 @@
   .entertainment-shelf__viewport { padding-top: 0; }
 }
 
-@media (prefers-reduced-motion: reduce), print {
+
+@media print {
   .entertainment-shelf { height: auto; }
   .entertainment-shelf__frame { position: relative; top: auto; height: auto; padding: 24px var(--edge) 42px; }
   .entertainment-shelf__info { position: static; width: min(100%, 410px); min-height: 170px; }

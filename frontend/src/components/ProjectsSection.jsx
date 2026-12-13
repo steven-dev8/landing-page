@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
+import { useSite } from '../sitePreferences.js';
 import { carouselState, carouselTarget } from './projectsScroll.js';
 import './projects.css';
 
@@ -70,22 +71,29 @@ const projects = [
   },
 ];
 
+const projectDescriptionsPt = {
+  pollfy: 'Crie enquetes para tomar decisões em grupo ou combinar horários. Compartilhe o link para que todos possam votar sem precisar de conta.',
+  trugo: 'Backend em Go para Truco Gaudério multiplayer, com salas, duplas e atualização do jogo em tempo real via WebSockets.',
+  liftwork: 'Organize seus treinos, registre séries, repetições e cargas e acompanhe sua evolução.',
+  gorimweb: 'Pesquisa de Carlos Araújo da Costa sobre a reestruturação da arquitetura de um RPG web de gestão de recursos hídricos.',
+  resonance: 'Este site combina uma intro em 3D e animações de rolagem com um backend em Go para o player do Spotify.',
+};
+const projectLabelsPt = {
+  'Open Pollfy': 'Abrir Pollfy',
+  'MPU 2026 listing': 'Lista da MPU 2026',
+  'Official approval': 'Homologação oficial',
+  'Back to top': 'Voltar ao topo',
+};
+
 export default function ProjectsSection({ pending }) {
   const section = useRef(null);
   const viewport = useRef(null);
   const track = useRef(null);
   const travel = useRef(0);
-  const [animated, setAnimated] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches);
-
-  useEffect(() => {
-    const preference = matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setAnimated(!preference.matches);
-    preference.addEventListener('change', update);
-    return () => preference.removeEventListener('change', update);
-  }, []);
+  const { t } = useSite();
 
   useLayoutEffect(() => {
-    if (!animated || pending) return;
+    if (pending) return;
     const host = section.current;
     const rail = track.current;
     let frame = 0;
@@ -119,10 +127,9 @@ export default function ProjectsSection({ pending }) {
       rail.style.removeProperty('transform');
       host.style.removeProperty('--projects-travel');
     };
-  }, [animated, pending]);
+  }, [pending]);
 
   const goTo = (index, behavior = 'smooth') => {
-    if (!animated) return;
     const top = section.current.getBoundingClientRect().top + window.scrollY;
     window.scrollTo({
       top: top + carouselTarget(index, projects.length, travel.current),
@@ -137,11 +144,11 @@ export default function ProjectsSection({ pending }) {
       ref={section}
       aria-labelledby="projects-heading"
       data-intro-pending={pending}
-      data-scroll-carousel={animated}
+      data-scroll-carousel="true"
     >
       <div className="projects-sticky">
         <div className="projects-header">
-          <h2 id="projects-heading"><span aria-hidden="true">●</span> PROJECTS</h2>
+          <h2 id="projects-heading"><span aria-hidden="true">●</span> {t('PROJECTS', 'PROJETOS')}</h2>
         </div>
         <div className="projects-viewport" ref={viewport}>
           <div className="projects-track" ref={track}>
@@ -163,12 +170,12 @@ export default function ProjectsSection({ pending }) {
                   <h3 id={`${project.id}-title`}>{project.title}</h3>
                   <div className="project-card__details">
                     <div className="project-card__description">
-                      {project.status && <p className="project-card__status">{project.status}</p>}
-                      <p>{project.description}</p>
-                      {project.stackLabel && <p className="project-card__stack-label">{project.stackLabel}</p>}
+                      {project.status && <p className="project-card__status">{t(project.status, project.status === 'In development' ? 'Em desenvolvimento' : project.status)}</p>}
+                      <p>{t(project.description, projectDescriptionsPt[project.id])}</p>
+                      {project.stackLabel && <p className="project-card__stack-label">{t(project.stackLabel, 'Stack documentada')}</p>}
                     </div>
                   </div>
-                  <ul className="project-card__stack" aria-label={project.stackLabel ?? 'Technologies'}>
+                  <ul className="project-card__stack" aria-label={t(project.stackLabel ?? 'Technologies', project.stackLabel ? 'Stack documentada' : 'Tecnologias')}>
                     {project.stack.map((icon) => (
                       <li key={icon}>
                         <img src={`/brand/stack/${icon}.svg`} alt={technologyNames[icon]} title={technologyNames[icon]}
@@ -177,9 +184,9 @@ export default function ProjectsSection({ pending }) {
                     ))}
                   </ul>
                   <div className="project-card__actions">
-                    <div className="project-card__links" aria-label={`${project.title} links`}>
+                    <div className="project-card__links" aria-label={t(`${project.title} links`, `Links de ${project.title}`)}>
                       {project.links.map(({ label, url }) => (
-                        <a key={label} href={url} target={url.startsWith('#') ? undefined : '_blank'} rel="noopener noreferrer">{label}</a>
+                        <a key={label} href={url} target={url.startsWith('#') ? undefined : '_blank'} rel="noopener noreferrer">{t(label, projectLabelsPt[label] ?? label)}</a>
                       ))}
                     </div>
                   </div>

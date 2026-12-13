@@ -89,7 +89,7 @@
     visibility 0s linear var(--project-detail-hide-delay);
 }
 .project-card__description, .project-card__links { min-height: 0; overflow: hidden; }
-.project-card__description p { max-width: 30ch; margin: 0 auto; color: #aaa; font-size: 16px; line-height: 1.5; }
+.project-card__description p { max-width: 32ch; margin: 0 auto; color: #aaa; font-size: clamp(18px, 1.35vw, 21px); line-height: 1.45; }
 .project-card__description p:first-child { margin-top: 16px; }
 .project-card__description p:last-child { margin-bottom: 6px; }
 .project-card__description .project-card__status { margin-bottom: 6px; color: #c1c1c1; font-size: 13px; }
@@ -151,7 +151,8 @@
   [data-scroll-carousel='true'] .project-card { width: 84vw; }
 }
 /* Touch has no hover: keep the description and access links available. */
-@media (hover: none), (prefers-reduced-motion: reduce), print {
+
+@media (hover: none), print {
   .project-card {
     --project-detail-row: 1fr;
     --project-detail-opacity: 1;
@@ -161,25 +162,20 @@
 }
 @media (max-height: 500px) {
   .project-card h3 { font-size: 26px; }
-  .project-card__description p { font-size: 14px; line-height: 1.35; }
+  .project-card__description p { font-size: 15px; line-height: 1.35; }
   .project-card__description p:first-child { margin-top: 8px; }
   .project-card__description .project-card__status { margin-bottom: 5px; }
   .project-card__stack, .project-card__description .project-card__stack-label { margin-top: 6px; }
   .project-card__stack img { width: 18px; height: 18px; }
 }
-@media (prefers-reduced-motion: reduce), print {
+
+@media print {
   .projects-section[data-scroll-carousel] { height: auto; }
   [data-scroll-carousel] .projects-sticky { position: static; height: auto; }
   [data-scroll-carousel] .projects-viewport { overflow: visible; }
   [data-scroll-carousel] .projects-track { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); width: auto; height: auto; transform: none !important; will-change: auto; }
   [data-scroll-carousel] .project-card { width: 100%; height: auto; min-height: 340px; }
   .project-card, .project-card__details, .project-card__actions, .project-card__links > a { transition: none; }
-}
-@media (prefers-reduced-motion: reduce) and (max-width: 1000px) {
-  [data-scroll-carousel] .projects-track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (prefers-reduced-motion: reduce) and (max-width: 600px) {
-  [data-scroll-carousel] .projects-track { grid-template-columns: 1fr; }
 }
 @media print {
   .projects-header { position: static; }

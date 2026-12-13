@@ -1,14 +1,20 @@
 import { useLayoutEffect, useRef } from 'react';
 import './contact.css';
+import { useSite } from '../sitePreferences.js';
 
 const email = 'stevenndev8@gmail.com';
 const signature = [...'STEVEN'];
-const motionQuery = '(prefers-reduced-motion: reduce)';
 const services = [
   'Software Development',
   'Landing Pages',
   'Backend & API Development',
   'Deployment & Cloud Infrastructure',
+];
+const servicesPt = [
+  'Desenvolvimento de software',
+  'Landing pages',
+  'Backend e APIs',
+  'Deploy e infra em nuvem',
 ];
 const profiles = [
   { name: 'GitHub', url: 'https://github.com/steven-dev8' },
@@ -21,11 +27,11 @@ const profiles = [
 
 export default function ContactSection({ pending, onVisibilityChange }) {
   const section = useRef(null);
+  const { t } = useSite();
 
   useLayoutEffect(() => {
     if (pending) return;
     const element = section.current;
-    const motion = matchMedia(motionQuery);
     let frame = 0;
     let visible;
     const update = () => {
@@ -37,10 +43,6 @@ export default function ContactSection({ pending, onVisibilityChange }) {
         visible = inView;
         onVisibilityChange(inView);
       }
-      if (motion.matches) {
-        element.style.removeProperty('--contact-shift');
-        return;
-      }
       const progress = Math.min(1, Math.max(0, (viewport - top) / Math.min(height, viewport)));
       const offset = (progress - 1) * Math.min(190, viewport * 0.23);
       element.style.setProperty('--contact-shift', `${offset}px`);
@@ -50,20 +52,18 @@ export default function ContactSection({ pending, onVisibilityChange }) {
     resize.observe(element);
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
-    motion.addEventListener('change', schedule);
     update();
     return () => {
       resize.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
-      motion.removeEventListener('change', schedule);
       element.style.removeProperty('--contact-shift');
     };
   }, [pending, onVisibilityChange]);
 
   const moveAcrossSignature = (event) => {
-    if (event.pointerType !== 'mouse' || matchMedia(motionQuery).matches) return;
+    if (event.pointerType !== 'mouse') return;
     const { left, width } = event.currentTarget.getBoundingClientRect();
     const cursor = (event.clientX - left) / width;
     for (const [index, letter] of Array.from(event.currentTarget.children).entries()) {
@@ -81,20 +81,20 @@ export default function ContactSection({ pending, onVisibilityChange }) {
     <section id="contact" className="contact-section" ref={section}
       aria-labelledby="contact-heading" data-intro-pending={pending}>
       <div className="contact-section__surface">
-        <h2 className="contact-section__heading" id="contact-heading"><span aria-hidden="true">●</span> CONTACT</h2>
+        <h2 className="contact-section__heading" id="contact-heading"><span aria-hidden="true">●</span> {t('CONTACT', 'CONTATO')}</h2>
         <div className="contact-section__body">
           <div className="contact-section__intro">
-            <p className="contact-section__greeting">Say hello</p>
+            <p className="contact-section__greeting">{t('Say hello', 'Diga olá')}</p>
             <a className="contact-section__email" href={`mailto:${email}`}>{email}</a>
             <p className="contact-section__availability">
-              <span><span className="contact-section__status-dot" aria-hidden="true" />Available for projects</span>
-              <span>Working with clients worldwide</span>
+              <span><span className="contact-section__status-dot" aria-hidden="true" />{t('Available for projects', 'Disponível para projetos')}</span>
+              <span>{t('Working with clients worldwide', 'Atendo clientes no mundo todo')}</span>
             </p>
           </div>
           <div className="contact-section__services">
-            <h3>Services</h3>
+            <h3>{t('Services', 'Serviços')}</h3>
             <ul>
-              {services.map((service) => <li key={service}>{service}</li>)}
+              {t(services, servicesPt).map((service) => <li key={service}>{service}</li>)}
             </ul>
           </div>
           <nav className="contact-section__links" aria-labelledby="contact-links-heading">
@@ -111,7 +111,7 @@ export default function ContactSection({ pending, onVisibilityChange }) {
         </div>
         <footer className="contact-section__footer">
           <span>© 2026 Steven</span>
-          <a href="#home">Back to top <span aria-hidden="true">↑</span></a>
+          <a href="#home">{t('Back to top', 'Voltar ao topo')} <span aria-hidden="true">↑</span></a>
         </footer>
       </div>
     </section>

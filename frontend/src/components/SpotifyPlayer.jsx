@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import './spotify-player.css';
+import { useSite } from '../sitePreferences.js';
 
 const apiOrigin = import.meta.env.VITE_SPOTIFY_API_ORIGIN ?? (import.meta.env.PROD ? 'https://api.stevenn.app' : '');
 const api = apiOrigin.replace(/\/+$/, '') + '/api/spotify';
@@ -37,6 +38,7 @@ function PlayIcon({ active }) {
 }
 
 export default function SpotifyPlayer({ hidden }) {
+  const { t } = useSite();
   const [current, setCurrent] = useState(null);
   const [recent, setRecent] = useState([]);
   const [loaded, setLoaded] = useState(false);
@@ -79,9 +81,10 @@ export default function SpotifyPlayer({ hidden }) {
   const cover = mediaURL(track?.image_url);
   const title = track ? [track.name, artists(track)].filter(Boolean).join(' · ') : '';
   const active = playing || embed;
-  const chipAction = track
-    ? (active ? 'Stop' : mediaURL(track.preview_url) ? 'Play preview of' : 'Open Spotify player for') + ' ' + title
-    : 'Show listening history';
+  const playbackAction = (item, playingItem) => playingItem
+    ? t('Stop', 'Parar')
+    : mediaURL(item.preview_url) ? t('Play preview of', 'Ouvir prévia de') : t('Open Spotify player for', 'Abrir no Spotify:');
+  const chipAction = track ? playbackAction(track, active) + ' ' + title : t('Show listening history', 'Mostrar histórico de reprodução');
 
   useEffect(() => {
     if (!expanded) return;
@@ -149,16 +152,16 @@ export default function SpotifyPlayer({ hidden }) {
     }
   };
 
-  const stateLabel = selection ? 'Preview' : current ? 'Now playing' : '';
-  const historyTitle = recent.length === 1 && !recent[0].played_at ? 'Featured track' : 'Recently played';
-  const emptyLabel = !loaded ? 'Loading tracks…' : unavailable ? 'Can’t load tracks' : 'No recent tracks';
+  const stateLabel = selection ? t('Preview', 'Prévia') : current ? t('Now playing', 'Tocando agora') : '';
+  const historyTitle = recent.length === 1 && !recent[0].played_at ? t('Featured track', 'Faixa em destaque') : t('Recently played', 'Ouvidas recentemente');
+  const emptyLabel = !loaded ? t('Loading tracks…', 'Carregando faixas…') : unavailable ? t('Can’t load tracks', 'Não foi possível carregar as faixas') : t('No recent tracks', 'Sem faixas recentes');
 
   return createPortal(
     <aside
       ref={player}
       className="spotify-player"
       hidden={hidden}
-      aria-label="Spotify listening activity"
+      aria-label={t('Spotify listening activity', 'Atividade no Spotify')}
       onPointerEnter={(event) => {
         if (event.pointerType === 'mouse') setHovered(true);
       }}
@@ -205,7 +208,7 @@ export default function SpotifyPlayer({ hidden }) {
               <iframe
                 className="spotify-player__embed"
                 key={track.id}
-                title={'Spotify player for ' + track.name}
+                title={t('Spotify player for ', 'Player do Spotify: ') + track.name}
                 src={spotify + '/embed/track/' + track.id + '?theme=0'}
                 allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
                 referrerPolicy="strict-origin-when-cross-origin"
@@ -226,7 +229,7 @@ export default function SpotifyPlayer({ hidden }) {
               <ul className="spotify-player__tracks">
                 {recent.map((item) => {
                   const selected = selection?.track.id === item.id && (playing || embed);
-                  const action = selected ? 'Stop' : mediaURL(item.preview_url) ? 'Play preview of' : 'Open Spotify player for';
+                  const action = playbackAction(item, selected);
                   return (
                     <li key={item.id} data-active={selected}>
                       <button type="button" className="spotify-player__control" onClick={() => play(item)} aria-label={action + ' ' + item.name} title={action + ' ' + item.name}>
@@ -238,7 +241,7 @@ export default function SpotifyPlayer({ hidden }) {
                   );
                 })}
               </ul>
-            ) : <p className="spotify-player__empty">{track ? 'No recent tracks' : emptyLabel}</p>}
+            ) : <p className="spotify-player__empty">{track ? t('No recent tracks', 'Sem faixas recentes') : emptyLabel}</p>}
           </section>
         </div>
       )}

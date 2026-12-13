@@ -114,6 +114,3 @@
 @media (pointer: coarse) {
   .spotify-player button.spotify-player__chip { min-height: 44px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .spotify-player, .spotify-player__popover { animation: none; }
-}

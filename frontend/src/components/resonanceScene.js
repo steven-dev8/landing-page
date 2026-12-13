@@ -4,7 +4,7 @@ import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import typeface from '../assets/helvetiker-bold.json';
 import { ENTRANCE_DURATION, sampleEntrance, entranceCameraDistance } from './resonanceEntrance.js';
-import { bindResonancePointer, neutralPose, lastPointerPose } from './resonancePointer.js';
+import { bindResonancePointer, lastPointerPose } from './resonancePointer.js';
 
 // Animate the opening once; afterwards render only on resize or pointer movement.
 export function mountResonance(host, onReady, onFailure, { intro = false, onComplete = () => {} } = {}) {
@@ -17,7 +17,6 @@ export function mountResonance(host, onReady, onFailure, { intro = false, onComp
   let visible = true;
   const disposables = new Set();
   const own = (resource) => { disposables.add(resource); return resource; };
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
   let removeListeners = () => {};
 
@@ -205,7 +204,7 @@ export function mountResonance(host, onReady, onFailure, { intro = false, onComp
       group.add(sprite);
     }
 
-    const target = { ...(reducedMotion.matches ? neutralPose : lastPointerPose) };
+    const target = { ...lastPointerPose };
     group.rotation.set(target.x, target.y, 0);
     const resetEntrance = () => {
       entrancePending = false;
@@ -222,6 +221,16 @@ export function mountResonance(host, onReady, onFailure, { intro = false, onComp
       entranceGroup.rotation.set(pose.rotationX, 0, pose.rotationZ);
       entranceGroup.scale.setScalar(pose.scale);
     };
+    const draw = () => {
+      try {
+        renderer.render(scene, camera);
+        return !renderingFailed;
+      } catch (error) {
+        console.warn('RESONANCE: rendering failed; switching to the fallback title.', error);
+        fail();
+        return false;
+      }
+    };
     const render = (now) => {
       frame = 0;
       if (destroyed || renderingFailed || !visible || document.hidden) return;
@@ -233,15 +242,15 @@ export function mountResonance(host, onReady, onFailure, { intro = false, onComp
       group.rotation.x += (target.x - group.rotation.x) * 0.12;
       group.rotation.y += (target.y - group.rotation.y) * 0.12;
       if (entranceStart !== null) frameEntrance();
-      renderer.render(scene, camera);
+      if (!draw()) return;
       if (entranceStart !== null || Math.abs(target.x - group.rotation.x) + Math.abs(target.y - group.rotation.y) > 0.0001) requestRender();
     };
     const requestRender = () => { if (!frame && !destroyed) frame = requestAnimationFrame(render); };
     destroy.playEntrance = () => {
       if (!entrancePending || entranceStart !== null || destroyed) return;
       entranceGroup.visible = true;
-      if (reducedMotion.matches) { resetEntrance(); onComplete(); }
-      else { entranceStart = performance.now(); applyEntrance(0); }
+      entranceStart = performance.now();
+      applyEntrance(0);
       requestRender();
     };
     destroy.finishEntrance = () => {
@@ -261,31 +270,22 @@ export function mountResonance(host, onReady, onFailure, { intro = false, onComp
       camera.lookAt(0, 0.08, 0);
       camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
-      renderer.render(scene, camera);
-      if (!renderingFailed) onReady();
+      if (draw()) onReady();
     };
     const unbindPointer = bindResonancePointer({
       eventTarget: window,
       getViewport: () => ({ width: window.innerWidth, height: window.innerHeight }),
-      isEnabled: () => !reducedMotion.matches && finePointer.matches,
+      isEnabled: () => finePointer.matches,
       onMove: (pose) => { Object.assign(target, pose); requestRender(); },
     });
-    const preferenceChange = () => {
-      if (reducedMotion.matches && entrancePending) { resetEntrance(); onComplete(); }
-      Object.assign(target, reducedMotion.matches ? neutralPose : lastPointerPose);
-      group.rotation.set(target.x, target.y, 0);
-      requestRender();
-    };
     // Resume drawing without resetting orientation when returning to the tab.
     const onVisibilityChange = () => { if (!document.hidden) requestRender(); };
     const contextLost = (event) => { event.preventDefault(); fail(); };
     document.addEventListener('visibilitychange', onVisibilityChange);
-    reducedMotion.addEventListener('change', preferenceChange);
     renderer.domElement.addEventListener('webglcontextlost', contextLost);
     removeListeners = () => {
       unbindPointer();
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      reducedMotion.removeEventListener('change', preferenceChange);
       renderer.domElement.removeEventListener('webglcontextlost', contextLost);
     };
     resizeObserver = new ResizeObserver(resize);

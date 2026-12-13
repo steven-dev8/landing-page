@@ -41,7 +41,7 @@
 }
 .about-lead { text-indent: 40%; margin-bottom: 32px; }
 .about-reveal__text { display: block; }
-@media screen and (prefers-reduced-motion: no-preference) {
+@media screen {
   .about-reveal {
     overflow: clip;
     overflow-clip-margin: 0.16em;
@@ -149,19 +149,17 @@
   .about-stack__item:hover .about-stack__icon,
   .about-stack__item:focus-within .about-stack__icon { opacity: 1; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .about-stack__item {
-    transition: opacity 320ms ease var(--stack-delay), transform 320ms ease-out var(--stack-delay);
-  }
-  .about-stack[data-revealed='false'] .about-stack__item:not(:focus-within) {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  .about-stack__item:focus-within { transition-delay: 0ms; }
-  .about-stack__icon, .about-stack__name { transition: opacity 160ms ease, transform 160ms ease; }
-  .about-stack__item:focus-within .about-stack__icon { transform: translateY(-2px); }
+.about-stack__item {
+  transition: opacity 320ms ease var(--stack-delay), transform 320ms ease-out var(--stack-delay);
 }
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+.about-stack[data-revealed='false'] .about-stack__item:not(:focus-within) {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.about-stack__item:focus-within { transition-delay: 0ms; }
+.about-stack__icon, .about-stack__name { transition: opacity 160ms ease, transform 160ms ease; }
+.about-stack__item:focus-within .about-stack__icon { transform: translateY(-2px); }
+@media (hover: hover) and (pointer: fine) {
   .about-stack__item:hover .about-stack__icon { transform: translateY(-2px); }
 }
 .scroll-lines { position: relative; display: block; }
@@ -201,10 +199,6 @@
   .about-photo { width: min(100%, var(--about-photo-width)); aspect-ratio: 1 / 1.08; }
   .about-name { margin-top: 20px; }
   .about-copy { --about-copy-outdent: 0px; gap: 28px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .about-photo, .scroll-lines__line { opacity: 1; }
-  .scroll-lines__line { transform: none; }
 }
 @media print {
   .about-label { position: static; }

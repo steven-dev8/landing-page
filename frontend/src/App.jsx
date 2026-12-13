@@ -7,12 +7,13 @@ import ContactSection from './components/ContactSection.jsx';
 import { entertainmentCollection } from './components/entertainmentCollection.js';
 import SpotifyPlayer from './components/SpotifyPlayer.jsx';
 import useWheelGlide from './useWheelGlide.js';
+import { SitePreferences, useSite, useSitePreferences } from './sitePreferences.js';
 
 const pages = [
-  { id: 'about', label: 'About', streaks: [3] },
-  { id: 'projects', label: 'Projects', streaks: [2] },
-  { id: 'entertainment', label: 'Entertainment', streaks: [3, 9] },
-  { id: 'contact', label: 'Contact', streaks: [4] },
+  { id: 'about', label: 'About', pt: 'Sobre', streaks: [3] },
+  { id: 'projects', label: 'Projects', pt: 'Projetos', streaks: [2] },
+  { id: 'entertainment', label: 'Entertainment', pt: 'Entretenimento', streaks: [3, 9] },
+  { id: 'contact', label: 'Contact', pt: 'Contato', streaks: [4] },
 ];
 
 const currentPage = () => {
@@ -22,27 +23,29 @@ const currentPage = () => {
 };
 
 function Header({ activePage, pending, onSmoothNavigation }) {
+  const { t } = useSite();
   return (
     <header className="site-header" data-intro-pending={pending} inert={pending}>
-      <a className="wordmark" href="#home" aria-label="Steven — home">STEVEN</a>
-      <nav className="navigation" aria-label="Main navigation">
-        {pages.map(({ id, label, streaks }) => (
+      <a className="wordmark" href="#home" aria-label={t('Steven — home', 'Steven — início')}>STEVEN</a>
+      <nav className="navigation" aria-label={t('Main navigation', 'Navegação principal')}>
+        {pages.map(({ id, label, pt, streaks }) => (
           <Fragment key={id}>
             {id === 'contact' && (
-              <aside className="header-note" aria-label="Personal motto">
+              <aside className="header-note" aria-label={t('Personal motto', 'Lema pessoal')}>
                 <blockquote className="header-note__quote">
-                  <span>“An arrow,</span>
-                  <span>not an anchor.”</span>
+                  <span>{t('“An arrow,', '“Uma flecha,')}</span>
+                  <span>{t('not an anchor.”', 'não uma âncora.”')}</span>
                 </blockquote>
-                <p className="header-note__credit">Words by an unknown writer</p>
+                <p className="header-note__credit">{t('Words by an unknown writer', 'De autoria desconhecida')}</p>
                 <p className="header-note__year">©2026</p>
               </aside>
             )}
-          <a href={`#${id}`} aria-label={label} aria-current={activePage === id ? 'location' : undefined}
+            {id === 'contact' && <LanguagePicker />}
+          <a href={`#${id}`} aria-label={t(label, pt)} aria-current={activePage === id ? 'location' : undefined}
             onClick={id === 'about' || id === 'contact' ? onSmoothNavigation : undefined}>
             <span className="nav-marker" aria-hidden="true">●</span>
             <span className="nav-label" aria-hidden="true">
-              {[...label].map((letter, index) => streaks.includes(index)
+              {[...t(label, pt)].map((letter, index) => streaks.includes(index)
                 ? <span className="letter-streak" key={index}>
                     <span className="letter-piece letter-piece--top">{letter}</span>
                     <span className="letter-piece letter-piece--middle">{letter}</span>
@@ -58,16 +61,31 @@ function Header({ activePage, pending, onSmoothNavigation }) {
   );
 }
 
+function LanguagePicker() {
+  const { t, language, setLanguage } = useSite();
+  const nextLanguage = language === 'en' ? 'pt' : 'en';
+  return (
+    <button className="site-language" type="button" data-language={language}
+      aria-label={t('Switch to Portuguese', 'Mudar para inglês')}
+      onClick={() => setLanguage(nextLanguage)}>
+      <span className="site-language__back" aria-hidden="true">EN</span>
+      <span className="site-language__front" aria-hidden="true">PT</span>
+    </button>
+  );
+}
+
 function FooterTicker({ pending }) {
+  const { t } = useSite();
+  const text = t('STEVEN - SOFTWARE DEVELOPMENT @2026', 'STEVEN - DESENVOLVIMENTO DE SOFTWARE @2026');
   return (
     <footer className="footer-ticker" data-intro-pending={pending} inert={pending}>
-      <p className="visually-hidden">STEVEN - SOFTWARE DEVELOPMENT @2026</p>
+      <p className="visually-hidden">{text}</p>
       <div className="footer-ticker__window" aria-hidden="true">
         <div className="footer-ticker__track">
           {[0, 1].map((copy) => (
             <div className="footer-ticker__group" key={copy}>
               {Array.from({ length: 8 }, (_, index) => (
-                <span key={index}>STEVEN - SOFTWARE DEVELOPMENT @2026</span>
+                <span key={index}>{text}</span>
               ))}
             </div>
           ))}
@@ -78,11 +96,13 @@ function FooterTicker({ pending }) {
 }
 
 export default function App() {
+  const preferences = useSitePreferences();
+  const { t } = preferences;
   const [activePage, setActivePage] = useState(currentPage);
   const [contactVisible, setContactVisible] = useState(false);
 
   const [introPhase, setIntroPhase] = useState(() =>
-    window.location.hash || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'done' : 'name');
+    window.location.hash ? 'done' : 'name');
   const [nameFinished, setNameFinished] = useState(false);
   const [sceneAvailable, setSceneAvailable] = useState(false);
   const finishIntro = useCallback(() => setIntroPhase('done'), []);
@@ -90,17 +110,13 @@ export default function App() {
 
   useEffect(() => {
     if (introPhase === 'done') return;
-    const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    const onMotion = () => { if (motion.matches) finishIntro(); };
     const onKey = (event) => { if (event.key === 'Escape') finishIntro(); };
-    motion.addEventListener('change', onMotion);
     window.addEventListener('keydown', onKey);
     window.addEventListener('click', finishIntro, { once: true });
     // A slow or unavailable GPU must never trap visitors in the introduction.
     const timeout = setTimeout(finishIntro, 6000);
     return () => {
       clearTimeout(timeout);
-      motion.removeEventListener('change', onMotion);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('click', finishIntro);
     };
@@ -144,13 +160,12 @@ export default function App() {
     event.preventDefault();
     if (window.location.hash !== hash) window.history.pushState(null, '', hash);
     setActivePage(id);
-    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
-    section.scrollIntoView({ behavior, block: 'start' });
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   return (
-    <>
-      <a className="skip-link" href="#content" onClick={finishIntro}>Skip to content</a>
+    <SitePreferences.Provider value={preferences}>
+      <a className="skip-link" href="#content" onClick={finishIntro}>{t('Skip to content', 'Ir para o conteúdo')}</a>
       {introPhase !== 'done' && (
         <div className="intro-name" data-leaving={introPhase !== 'name'} aria-hidden="true">
           <div className="intro-name__letters">
@@ -163,14 +178,14 @@ export default function App() {
       <div className="opening" id="home">
         <Header activePage={activePage} pending={introPhase !== 'done'} onSmoothNavigation={scrollToSection} />
         <div className="opening__content" inert={introPhase !== 'done'}>
-          <section id="hero" aria-label="Introduction">
+          <section id="hero" aria-label={t('Introduction', 'Apresentação')}>
             <ResonanceTitle introPhase={introPhase} onIntroComplete={finishIntro} onAvailable={setSceneAvailable} />
             <p className="hero-statement" data-intro-pending={introPhase !== 'done'}>
-              {'A space for the things I build, listen to, and watch.'.split(' ').map((word, index) => (
+              {t('A space for the things I build, listen to, and watch.', 'Um espaço para o que eu crio, ouço e assisto.').split(' ').map((word, index) => (
                 <Fragment key={index}>
                   {index > 0 && ' '}
                   <span
-                    className={`hero-statement__word${['build,', 'listen', 'watch.'].includes(word) ? ' hero-statement__word--accent' : ''}`}
+                    className={`hero-statement__word${['build,', 'listen', 'watch.', 'crio,', 'ouço', 'assisto.'].includes(word) ? ' hero-statement__word--accent' : ''}`}
                     style={{ '--word-index': index }}
                   >{word}</span>
                 </Fragment>
@@ -192,6 +207,6 @@ export default function App() {
         <ContactSection pending={introPhase !== 'done'} onVisibilityChange={setContactVisible} />
       </main>
       {introPhase === 'done' && <SpotifyPlayer hidden={contactVisible} />}
-    </>
+    </SitePreferences.Provider>
   );
 }

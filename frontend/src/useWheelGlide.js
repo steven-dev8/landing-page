@@ -12,7 +12,6 @@ function scrollsIndependently(element) {
 export default function useWheelGlide(enabled, snapSectionId) {
   useEffect(() => {
     if (!enabled) return;
-    const motion = matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0;
     let position = 0;
     let target = 0;
@@ -62,7 +61,7 @@ export default function useWheelGlide(enabled, snapSectionId) {
         stop();
         return;
       }
-      if (motion.matches || !event.cancelable || event.ctrlKey || event.shiftKey ||
+      if (!event.cancelable || event.ctrlKey || event.shiftKey ||
         !event.deltaY || Math.abs(event.deltaX) >= Math.abs(event.deltaY) ||
         scrollsIndependently(event.target)) return;
 
@@ -102,12 +101,10 @@ export default function useWheelGlide(enabled, snapSectionId) {
     const interruptions = ['pointerdown', 'touchstart', 'keydown', 'hashchange', 'resize'];
     window.addEventListener('wheel', onWheel, { passive: false });
     interruptions.forEach((event) => window.addEventListener(event, stop));
-    motion.addEventListener('change', stop);
     return () => {
       stop();
       window.removeEventListener('wheel', onWheel);
       interruptions.forEach((event) => window.removeEventListener(event, stop));
-      motion.removeEventListener('change', stop);
     };
   }, [enabled, snapSectionId]);
 }
