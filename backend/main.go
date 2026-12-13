@@ -240,6 +240,17 @@ func (s *service) updateCurrent(ctx context.Context, scheduledAt time.Time) {
 const recentOrder = "ORDER BY julianday(played_at) DESC, played_at DESC, id"
 const recentSpotifyPath = "me/player/recently-played?limit=50"
 
+var initialTrack = Track{
+	ID:         "2DuWtGyGAhc9GIhLCkerZH",
+	Name:       "All In My Head (feat. grandson)",
+	Artists:    []string{"Whethan", "grandson"},
+	Album:      "All In My Head (feat. grandson)",
+	URL:        "https://open.spotify.com/track/2DuWtGyGAhc9GIhLCkerZH",
+	DurationMS: 148112,
+	ImageURL:   "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e0273417d182c4051a732fe0ac1",
+	PreviewURL: "https://p.scdn.co/mp3-preview/4c661917967e6425c0df6283cf028bddae45a5ab",
+}
+
 func initDB(db *sql.DB) error {
 	tx, err := db.Begin()
 	if err != nil {
@@ -289,6 +300,15 @@ func initDB(db *sql.DB) error {
 	)`); err != nil {
 		return err
 	}
+	// An empty timestamp marks the featured track until Spotify supplies a real play.
+	track := initialTrack
+	artists, _ := json.Marshal(track.Artists)
+	if _, err := tx.Exec(`
+		INSERT INTO plays (played_at, id, name, artists, album, url, duration_ms, image_url, preview_url)
+		SELECT '', ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM plays)
+	`, track.ID, track.Name, string(artists), track.Album, track.URL, track.DurationMS, track.ImageURL, track.PreviewURL); err != nil {
+		return err
+	}
 	return tx.Commit()
 }
 
@@ -327,14 +347,16 @@ func (s *service) updateRecent(ctx context.Context) {
 			ON CONFLICT(id) DO UPDATE SET played_at = excluded.played_at, name = excluded.name,
 				artists = excluded.artists, album = excluded.album, url = excluded.url,
 				duration_ms = excluded.duration_ms, image_url = excluded.image_url, preview_url = excluded.preview_url
-			WHERE (julianday(excluded.played_at), excluded.played_at) >=
+			WHERE plays.played_at = '' OR (julianday(excluded.played_at), excluded.played_at) >=
 				(julianday(plays.played_at), plays.played_at)
 		`, v.PlayedAt, t.ID, t.Name, string(artists), t.Album, t.URL, t.DurationMS, t.ImageURL, t.PreviewURL); err != nil {
 			log.Print("erro ao salvar histórico")
 			return
 		}
 	}
-	if _, err = tx.ExecContext(ctx, `DELETE FROM plays WHERE id NOT IN (SELECT id FROM plays `+recentOrder+` LIMIT 5)`); err != nil {
+	if _, err = tx.ExecContext(ctx, `DELETE FROM plays
+		WHERE (played_at = '' AND EXISTS (SELECT 1 FROM plays WHERE played_at <> ''))
+			OR id NOT IN (SELECT id FROM plays `+recentOrder+` LIMIT 5)`); err != nil {
 		log.Print("erro ao limitar histórico")
 		return
 	}

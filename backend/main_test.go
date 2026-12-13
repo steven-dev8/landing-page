@@ -291,3 +291,49 @@ func TestInitDBMigratesDuplicatePlays(t *testing.T) {
 		t.Fatalf("histórico migrado incorreto: %d %s", w.Code, w.Body.String())
 	}
 }
+
+func TestInitialTrackYieldsToRealHistory(t *testing.T) {
+	for _, id := range []string{initialTrack.ID, "other-track"} {
+		t.Run(id, func(t *testing.T) {
+			db, err := sql.Open("sqlite", ":memory:")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer db.Close()
+			db.SetMaxOpenConns(1)
+			client := &http.Client{Transport: transport(func(*http.Request) (*http.Response, error) {
+				body := fmt.Sprintf(`{"items":[{"played_at":"2026-01-04T12:00:00Z","track":{"id":%q,"name":"First real play"}}]}`, id)
+				return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body))}, nil
+			})}
+			s := &service{db: db, client: client}
+			readTrack := func() Track {
+				t.Helper()
+				w := httptest.NewRecorder()
+				s.handler().ServeHTTP(w, httptest.NewRequest("GET", "http://127.0.0.1:8888/api/spotify/recent", nil))
+				var tracks []Track
+				if err := json.Unmarshal(w.Body.Bytes(), &tracks); w.Code != http.StatusOK || err != nil || len(tracks) != 1 {
+					t.Fatalf("expected one track, got %d %s", w.Code, w.Body.String())
+				}
+				return tracks[0]
+			}
+			for range 2 {
+				if err := initDB(db); err != nil {
+					t.Fatal(err)
+				}
+			}
+			seed := readTrack()
+			if seed.ID != initialTrack.ID || seed.PlayedAt != "" || seed.DurationMS != 148112 ||
+				seed.ImageURL == "" || seed.PreviewURL == "" {
+				t.Fatalf("incorrect initial track: %+v", seed)
+			}
+			s.updateRecent(context.Background())
+			if err := initDB(db); err != nil {
+				t.Fatal(err)
+			}
+			played := readTrack()
+			if played.ID != id || played.Name != "First real play" || played.PlayedAt != "2026-01-04T12:00:00Z" {
+				t.Fatalf("incorrect play history: %+v", played)
+			}
+		})
+	}
+}
