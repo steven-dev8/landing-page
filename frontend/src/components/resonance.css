@@ -34,6 +34,12 @@ main { display: flow-root; }
   /* Keep the semantic heading, without announcing decorative canvas content. */
   opacity: 0;
 }
+@media screen {
+  .resonance[data-intro-phase='done'] :is(.resonance__stage, .resonance__fallback) {
+    transform: scale(var(--resonance-scroll-scale, 1));
+    transform-origin: center bottom;
+  }
+}
 @media (max-width: 599px) {
   .resonance { height: clamp(160px, min(55vw, calc(100svh - 360px)), 330px); margin-top: 0; }
 }

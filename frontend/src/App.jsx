@@ -42,7 +42,7 @@ function Header({ activePage, pending, onSmoothNavigation }) {
             )}
             {id === 'contact' && <LanguagePicker />}
           <a href={`#${id}`} aria-label={t(label, pt)} aria-current={activePage === id ? 'location' : undefined}
-            onClick={id === 'about' || id === 'contact' ? onSmoothNavigation : undefined}>
+            onClick={onSmoothNavigation}>
             <span className="nav-marker" aria-hidden="true">●</span>
             <span className="nav-label" aria-hidden="true">
               {[...t(label, pt)].map((letter, index) => streaks.includes(index)
