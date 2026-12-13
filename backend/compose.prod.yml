@@ -1,0 +1,47 @@
+name: resonance-spotify
+
+services:
+  resonance-spotify-api:
+    image: resonance-spotify-api:${RESONANCE_IMAGE_TAG:-local}
+    build:
+      context: .
+    env_file: .env.prod
+    environment:
+      HTTP_ADDR: 0.0.0.0:8080
+      HTTP_PUBLIC_HOST: api.stevenn.app
+      CORS_ALLOWED_ORIGIN: https://stevenn.app
+      GOMEMLIMIT: 64MiB
+      GOMAXPROCS: "1"
+    volumes:
+      - type: bind
+        source: ./data
+        target: /app/data
+        bind:
+          create_host_path: false
+    networks:
+      - shared-proxy
+    restart: unless-stopped
+    stop_grace_period: 20s
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 112m
+    memswap_limit: 144m
+    cpus: 0.50
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "/spotify-api", "healthcheck"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "3"
+
+networks:
+  shared-proxy:
+    name: shared-proxy
+    external: true

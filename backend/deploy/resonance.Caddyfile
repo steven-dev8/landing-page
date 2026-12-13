@@ -1,0 +1,9 @@
+api.stevenn.app {
+	@resonance_api path /healthz /api/spotify/current /api/spotify/recent
+	handle @resonance_api {
+		reverse_proxy resonance-spotify-api:8080
+	}
+	handle {
+		respond 404
+	}
+}
