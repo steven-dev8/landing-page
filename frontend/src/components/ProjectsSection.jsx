@@ -32,16 +32,6 @@ const projects = [
     ],
   },
   {
-    id: 'trugo',
-    title: 'TruGo',
-    status: 'In development',
-    description: 'Go backend for multiplayer Truco Gauderiano, with rooms, teams and live game state over WebSockets.',
-    stack: ['go', 'websocket'],
-    links: [
-      { label: 'GitHub', url: 'https://github.com/steven-dev8/TruGo' },
-    ],
-  },
-  {
     id: 'liftwork',
     title: 'LiftWork',
     status: 'In development',
@@ -77,7 +67,6 @@ const projects = [
 
 const projectDescriptionsPt = {
   pollfy: 'Crie enquetes para tomar decisões em grupo ou combinar horários. Compartilhe o link para que todos possam votar sem precisar de conta.',
-  trugo: 'Backend em Go para Truco Gaudério multiplayer, com salas, duplas e atualização do jogo em tempo real via WebSockets.',
   liftwork: 'Organize seus treinos, registre séries, repetições e cargas e acompanhe sua evolução.',
   gorimweb: 'Pesquisa de Carlos Araújo da Costa sobre a reestruturação da arquitetura de um RPG web de gestão de recursos hídricos.',
   resonance: 'Este site combina uma intro em 3D e animações de rolagem com um backend em Go para o player do Spotify.',
