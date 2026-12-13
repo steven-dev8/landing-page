@@ -1,0 +1,55 @@
+main { display: flow-root; }
+
+.resonance {
+  position: relative;
+  width: 100%;
+  /* Reserve room for the header, statement and ticker on shorter screens. */
+  height: clamp(240px, min(43vw, calc(100svh - 270px)), 680px);
+  margin-top: clamp(-64px, -4vw, -30px);
+}
+.resonance__stage { position: absolute; inset: 0; pointer-events: none; }
+.resonance__stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* The canvas alpha makes the halo follow each glyph, including its counters. */
+  filter: drop-shadow(0 0 5px rgb(230 238 255 / 40%))
+          drop-shadow(0 0 18px rgb(220 230 255 / 23%));
+}
+.resonance__fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  font-size: clamp(32px, 13.8vw, 250px);
+  font-weight: 900;
+  letter-spacing: -0.065em;
+  line-height: 1;
+  color: #e4e7ed;
+  text-shadow: 1px 2px #969ba6, 2px 4px #5c616c, 3px 6px #30343e, 0 0 8px #e8efff88, 0 0 24px #d4deee66;
+}
+.resonance[data-ready='true'] .resonance__fallback {
+  /* Keep the semantic heading, without announcing decorative canvas content. */
+  opacity: 0;
+}
+@media (max-width: 599px) {
+  .resonance { height: clamp(160px, min(55vw, calc(100svh - 360px)), 330px); margin-top: 0; }
+}
+@media (min-width: 480px) and (max-height: 600px) {
+  .resonance { height: clamp(120px, calc(100svh - 200px), 380px); margin-top: 0; }
+}
+
+.resonance[data-intro-phase='name'],
+.resonance[data-intro-phase='resonance'][data-status='loading'] { visibility: hidden; }
+.resonance[data-intro-phase='resonance'][data-status='fallback'] {
+  animation: resonance-fallback-enter 850ms ease-out both;
+}
+@keyframes resonance-fallback-enter {
+  from { opacity: 0; transform: translateY(30px) scale(0.85); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .resonance[data-intro-phase] { animation: none; }
+}
