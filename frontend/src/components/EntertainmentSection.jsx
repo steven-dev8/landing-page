@@ -147,9 +147,12 @@ export default function EntertainmentSection({ pending }) {
     <section id="entertainment" className="entertainment" ref={gallery}
       aria-labelledby="entertainment-heading" data-intro-pending={pending}>
       <div className="entertainment__header" ref={topbar}>
-        <h2 id="entertainment-heading" className="entertainment__heading">
-          <span className="entertainment__label"><span aria-hidden="true">●</span> ENTERTAINMENT</span>
-        </h2>
+        <div className="entertainment__heading-group">
+          <h2 id="entertainment-heading" className="entertainment__heading">
+            <span className="entertainment__label"><span aria-hidden="true">●</span> ENTERTAINMENT</span>
+          </h2>
+          <p className="entertainment__subtitle entertainment__label">My Favorites</p>
+        </div>
         <nav className="entertainment__nav" aria-label="Entertainment categories">
           {entertainmentCollection.map(({ id, name }, index) => (
             <a key={id} href={`#${id}`} aria-current={activeShelf === index ? 'location' : undefined}>
