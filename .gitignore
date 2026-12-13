@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.taste-skill/
+*.local
+.env
+.env.*
+!.env.example
+backend/data/
