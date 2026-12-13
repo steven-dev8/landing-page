@@ -1,6 +1,6 @@
 # Rodar e publicar o Resonance
 
-Use Node.js 24 LTS e Go 1.27.5 ou superior. O frontend usa React e Vite. O backend esconde as credenciais do Spotify e guarda o histórico em SQLite. O frontend não precisa de arquivo `.env`.
+Use Node.js 24 LTS e Go 1.27.5 ou superior. O frontend usa React e Vite. O backend esconde as credenciais do Spotify e guarda o histórico em SQLite. O frontend não exige um arquivo `.env`. A única configuração de build do player é o endereço público da API, que tem um padrão para produção.
 
 ## Rodar localmente
 
@@ -39,73 +39,6 @@ Configure `frontend` como pasta raiz no serviço de hospedagem, `npm ci && npm r
 
 ## Publicar o site com o player
 
-Este exemplo usa um servidor Linux com Caddy e o projeto em `/srv/resonance`. Aponte o DNS do seu domínio para o servidor e abra as portas 80 e 443. O Caddy serve o frontend e encaminha as duas rotas de leitura do Spotify pelo mesmo domínio. [HTTPS no Caddy](https://caddyserver.com/docs/quick-starts/https)
+No build de produção, o player usa `https://api.stevenn.app`. Se precisar trocar a origem pública, defina `VITE_SPOTIFY_API_ORIGIN` nas variáveis do build e publique novamente. Em desenvolvimento, o Vite usa o proxy local por padrão.
 
-No servidor, gere o site e compile o backend:
-
-```sh
-cd /srv/resonance/frontend
-npm ci
-npm run build
-
-cd /srv/resonance/backend
-mkdir -p /srv/resonance/bin
-go build -o /srv/resonance/bin/spotify-backend .
-```
-
-Crie o `backend/.env` no servidor conforme a tabela anterior. Rode o binário como um usuário de serviço, com `/srv/resonance/backend` como diretório de trabalho e permissão de escrita em `backend/data`. Para manter o processo ativo após reinicializações, use uma unidade do systemd como esta, substituindo `resonance` pelo usuário de serviço que você criou:
-
-```ini
-[Unit]
-Description=Resonance Spotify backend
-Wants=network-online.target
-After=network-online.target
-
-[Service]
-User=resonance
-WorkingDirectory=/srv/resonance/backend
-ExecStart=/srv/resonance/bin/spotify-backend
-Restart=on-failure
-
-[Install]
-WantedBy=multi-user.target
-```
-
-Salve como `/etc/systemd/system/resonance-spotify.service` e execute `sudo systemctl daemon-reload` e `sudo systemctl enable --now resonance-spotify`. Guarde `backend/data` em disco persistente e mantenha `.env` e `tokens.json` acessíveis só ao usuário do serviço.
-
-Use o seguinte bloco no Caddyfile, substituindo o domínio:
-
-```caddyfile
-portfolio.example.com {
-    @spotify path /api/spotify/current /api/spotify/recent
-    handle @spotify {
-        reverse_proxy 127.0.0.1:8888 {
-            header_up Host {upstream_hostport}
-        }
-    }
-
-    handle {
-        root * /srv/resonance/frontend/dist
-        file_server
-    }
-}
-```
-
-Valide com `sudo caddy validate --config /etc/caddy/Caddyfile` e recarregue com `sudo systemctl reload caddy`. O cabeçalho `Host` enviado ao backend precisa apontar para o endereço local aceito por ele. Somente o conteúdo de `frontend/dist` entra na raiz pública. [Documentação do proxy do Caddy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
-
-Se precisar autorizar o Spotify diretamente no servidor, abra um túnel a partir do seu computador, com a porta local 8888 livre:
-
-```sh
-ssh -N -L 127.0.0.1:8888:127.0.0.1:8888 usuario@servidor
-```
-
-Com o túnel aberto, acesse `http://127.0.0.1:8888/login` no navegador do seu computador. Mantenha `/login`, `/callback` e a porta 8888 privados. As duas rotas encaminhadas pelo Caddy são públicas e expõem a faixa atual e até cinco faixas recentes, com os horários das reproduções reais. Publique essas rotas se quiser compartilhar essa atividade com visitantes.
-
-Para conferir o deploy:
-
-```sh
-curl -i https://portfolio.example.com/api/spotify/current
-curl -i https://portfolio.example.com/api/spotify/recent
-```
-
-Uma resposta `null` em `current` indica que a consulta funcionou e que não há faixa tocando. Se houver `503`, confira a autorização e o log com `journalctl -u resonance-spotify`.
+Siga o [guia da VM Azure](../backend/deploy/README.md) para configurar Docker, o Caddy existente do Pollfy, a autorização do Spotify, a validação e o rollback.

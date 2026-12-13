@@ -12,7 +12,7 @@ npm run dev
 
 Para produção, use `npm run build`. Durante o desenvolvimento, o Vite encaminha `/api/spotify` ao backend local. O conteúdo de `frontend/README.md` registra o histórico do projeto; referências a caminhos e configurações anteriores podem estar desatualizadas.
 
-Em produção, encaminhe `/api/spotify` à API no mesmo domínio do frontend. Para carregar duração, capa e prévias, inicie a versão atualizada do backend, que migra o histórico existente. O botão toca a prévia quando a API disponibiliza o MP3. Nas demais faixas, abre o player oficial do Spotify dentro do painel, com seus próprios controles de reprodução.
+Em produção, o player consulta `https://api.stevenn.app`. Siga o [guia de deploy na Azure](backend/deploy/README.md) para configurar Docker, Cloudflare Pages e o Caddy do Pollfy. Para carregar duração, capa e prévias, inicie a versão atualizada do backend, que migra o histórico existente. O botão toca a prévia quando a API disponibiliza o MP3. Nas demais faixas, abre o player oficial do Spotify dentro do painel, com seus próprios controles de reprodução.
 
 ## Backend
 
@@ -30,7 +30,7 @@ Para obter tokens, registre `http://127.0.0.1:8888/callback` como Redirect URI n
 
 O servidor guarda os tokens emitidos pelo Spotify em `backend/data/tokens.json` com permissões restritas. Esse arquivo tem precedência sobre os tokens iniciais do `.env` para preservar o refresh token mais recente. Para trocar manualmente os tokens iniciais, pare o servidor, mova o arquivo salvo para fora de `backend/data`, atualize o `.env` e reinicie. O servidor renova o access token antes de expirar quando conhece o prazo, ou na primeira resposta `401` para um access token do `.env`. Se o Spotify informar `invalid_grant` para a renovação, autorize novamente em `/login`. Veja a [documentação de renovação](https://developer.spotify.com/personal/documentation/web-api/concepts/refresh-tokens).
 
-O servidor escuta apenas em `127.0.0.1:8888`. Consulta o Spotify ao iniciar e atualiza o histórico a cada 10 minutos. A faixa atual é consultada a cada 10 minutos sem reprodução e a cada 2 minutos quando há reprodução. Depois de duas verificações seguidas sem reprodução, volta ao intervalo de 10 minutos. Se receber HTTP 429, pausa as consultas até o prazo indicado em `Retry-After` e continua servindo o histórico salvo. O log informa o horário da retomada e identifica quando o Spotify sinaliza cota excedida.
+No modo local, o servidor escuta em `127.0.0.1:8888`. Em produção, o Compose configura o listener interno em `0.0.0.0:8080` e desativa as rotas OAuth. Consulta o Spotify ao iniciar e atualiza o histórico a cada 10 minutos. A faixa atual é consultada a cada 10 minutos sem reprodução e a cada 2 minutos quando há reprodução. Depois de duas verificações seguidas sem reprodução, volta ao intervalo de 10 minutos. Se receber HTTP 429, pausa as consultas até o prazo indicado em `Retry-After` e continua servindo o histórico salvo. O log informa o horário da retomada e identifica quando o Spotify sinaliza cota excedida.
 
 Os dados ficam no banco SQLite `backend/data/spotify.sql`, criado automaticamente. O banco armazena a faixa atual e até cinco faixas distintas no histórico, identificadas pelo ID do Spotify. Quando uma faixa é ouvida novamente, o horário da última reprodução é atualizado e ela volta ao topo da lista. A atualização consulta até 50 reproduções do Spotify e combina o resultado com as faixas já salvas, preservando as cinco mais recentes. O histórico é migrado automaticamente na primeira inicialização. Após reiniciar, a faixa atual fica disponível depois da primeira consulta bem-sucedida.
 
@@ -44,6 +44,6 @@ curl http://127.0.0.1:8888/api/spotify/current
 curl http://127.0.0.1:8888/api/spotify/recent
 ```
 
-Os endpoints não retornam o token. O serviço não expõe CORS, rejeita requisições com `Origin`, restringe o `Host`, usa tempo limite, respostas sem cache e não encaminha erros ou respostas brutas do Spotify. A proteção é voltada ao uso local: qualquer processo local pode consultar os endpoints; não exponha a porta diretamente na internet. Para acesso remoto ou publicação, é necessário configurar autenticação e HTTPS em um proxy confiável, além de decidir quais dados podem ser públicos. O token não deve ser colocado no frontend.
+As respostas da API não incluem credenciais e usam `Cache-Control: no-store`. O modo local aceita apenas hosts de loopback. Em produção, as duas rotas de leitura aceitam o domínio público da API e oferecem CORS somente para `https://stevenn.app`. Clientes HTTP sem `Origin` também conseguem ler a atividade pública. A porta interna 8080 não é publicada pelo Compose.
 
 Para testar: `cd backend && go test -race ./...`; para o frontend, `cd frontend && node --test tests/*.test.js`.

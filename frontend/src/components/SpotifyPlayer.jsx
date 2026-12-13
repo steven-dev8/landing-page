@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import './spotify-player.css';
 
-const api = '/api/spotify';
+const apiOrigin = import.meta.env.VITE_SPOTIFY_API_ORIGIN ?? (import.meta.env.PROD ? 'https://api.stevenn.app' : '');
+const api = apiOrigin.replace(/\/+$/, '') + '/api/spotify';
 const spotify = 'https://open.spotify.com';
 const trackLink = (track) => track ? spotify + '/track/' + track.id : spotify;
 const isTrack = (track) => Boolean(track && /^[a-zA-Z0-9]{22}$/.test(track.id) && typeof track.name === 'string');
@@ -26,7 +27,7 @@ function duration(ms) {
 }
 
 async function read(path, signal) {
-  const response = await fetch(api + path, { signal, cache: 'no-store' });
+  const response = await fetch(api + path, { signal, cache: 'no-store', credentials: 'omit' });
   if (!response.ok) throw new Error('Spotify unavailable');
   return response.json();
 }
