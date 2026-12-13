@@ -108,8 +108,8 @@ export default function AboutSection({ pending }) {
         <div className="about-grid">
           <div className="about-panel about-portrait">
             <div className="about-photo">
-              <img src="/images/steven-about.webp" alt="Steven wearing a black shirt and silver necklace"
-                width="752" height="1336" loading="lazy" decoding="async" />
+              <img src="/images/steven-about.webp" alt="Black-and-white portrait of Steven wearing a jersey and a silver chain"
+                width="899" height="1034" loading="lazy" decoding="async" />
             </div>
             <h2 className="about-name"><ScrollLines text="STEVEN" /></h2>
           </div>

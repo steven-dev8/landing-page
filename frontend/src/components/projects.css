@@ -139,7 +139,7 @@
   }
 }
 /* Keep the existing native scroll-driven rail, with three full cards and a peek. */
-.projects-section[data-scroll-carousel='true'] { height: calc(125svh + var(--projects-travel)); }
+.projects-section[data-scroll-carousel='true'] { height: calc(100svh + var(--projects-travel)); }
 [data-scroll-carousel='true'] .projects-sticky { position: sticky; top: 0; height: 100svh; }
 [data-scroll-carousel='true'] .projects-viewport { flex: 1; min-height: 0; overflow: hidden; }
 [data-scroll-carousel='true'] .projects-track { display: flex; width: max-content; height: 100%; will-change: transform; }

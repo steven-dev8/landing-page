@@ -93,7 +93,7 @@ export default function ProjectsSection({ pending }) {
     const update = () => {
       frame = 0;
       const top = host.getBoundingClientRect().top;
-      const state = carouselState(-top - window.innerHeight * 0.25, travel.current, projects.length);
+      const state = carouselState(-top, travel.current, projects.length);
       rail.style.transform = `translate3d(${-state.offset}px, 0, 0)`;
     };
     const schedule = () => { if (!disposed && !frame) frame = requestAnimationFrame(update); };
@@ -125,7 +125,7 @@ export default function ProjectsSection({ pending }) {
     if (!animated) return;
     const top = section.current.getBoundingClientRect().top + window.scrollY;
     window.scrollTo({
-      top: top + window.innerHeight * 0.25 + carouselTarget(index, projects.length, travel.current),
+      top: top + carouselTarget(index, projects.length, travel.current),
       behavior,
     });
   };

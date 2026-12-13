@@ -1,9 +1,12 @@
 .about-section {
   --about-inline-padding: 8px;
-  --about-photo-width: clamp(220px, 42svh, 440px);
+  --about-photo-width: clamp(240px, 46svh, 480px);
+  --about-grid-gap: clamp(32px, 5vw, 80px);
+  --about-photo-gap: clamp(18px, 1.6vw, 32px);
   --about-name-size: clamp(48px, 6.5vw, 100px);
   --about-ink: rgb(166 166 166 / 72%);
-  padding: clamp(48px, 7vh, 80px) var(--about-inline-padding) 8px;
+  min-height: calc(100svh - var(--section-gap));
+  padding: clamp(64px, 9vh, 104px) var(--about-inline-padding) clamp(20px, 3svh, 32px);
   scroll-margin-top: 0;
 }
 .about-section[data-intro-pending='true'] { visibility: hidden; }
@@ -48,7 +51,7 @@
     transform: translateY(112%);
   }
 }
-.about-grid { display: grid; grid-template-columns: minmax(0, 0.4fr) minmax(0, 0.6fr); gap: clamp(32px, 5vw, 80px); align-items: start; }
+.about-grid { display: grid; grid-template-columns: minmax(0, 0.4fr) minmax(0, 0.6fr); gap: var(--about-grid-gap); align-items: start; }
 .about-portrait { position: relative; isolation: isolate; min-width: 0; padding: 18px 0; }
 .about-photo {
   width: min(100%, var(--about-photo-width));
@@ -61,8 +64,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 54%;
-  filter: grayscale(1) brightness(0.8) contrast(1.08);
 }
 .about-name {
   --text-progress: var(--name-progress, 1);
@@ -75,7 +76,7 @@
 }
 .about-copy {
   /* The portrait column is two thirds of the text column; reclaim its unused width. */
-  --about-copy-outdent: min(0px, calc(var(--about-photo-width) - 100% * 2 / 3));
+  --about-copy-outdent: calc(min(0px, var(--about-photo-width) - 100% * 2 / 3) - var(--about-grid-gap) + var(--about-photo-gap));
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -182,12 +183,16 @@
   opacity: var(--line-progress);
   transform: translate3d(0, calc((1 - var(--line-progress)) * 110%), 0);
 }
+@media (min-width: 701px) and (max-aspect-ratio: 1/1) {
+  .about-section { display: flex; flex-direction: column; }
+  .about-wrap { margin-block: auto; }
+}
 @media (max-width: 700px) {
   .about-section {
     --about-inline-padding: 16px;
-    --about-photo-width: min(340px, calc((100svh - 132px) / 1.08));
+    --about-photo-width: min(360px, calc((100svh - 132px) / 1.08));
     --about-name-size: clamp(48px, 15vw, 78px);
-    padding: 44px var(--about-inline-padding) 8px;
+    padding: 56px var(--about-inline-padding) 20px;
   }
   .about-label { margin-bottom: 16px; padding-top: 0; }
   .about-lead { text-indent: 12%; margin-bottom: 28px; }

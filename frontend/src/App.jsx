@@ -6,6 +6,7 @@ import EntertainmentSection from './components/EntertainmentSection.jsx';
 import ContactSection from './components/ContactSection.jsx';
 import { entertainmentCollection } from './components/entertainmentCollection.js';
 import SpotifyPlayer from './components/SpotifyPlayer.jsx';
+import useWheelGlide from './useWheelGlide.js';
 
 const pages = [
   { id: 'about', label: 'About', streaks: [3] },
@@ -20,7 +21,7 @@ const currentPage = () => {
   return pages.some((page) => page.id === id) ? id : 'about';
 };
 
-function Header({ activePage, pending, onContactClick }) {
+function Header({ activePage, pending, onSmoothNavigation }) {
   return (
     <header className="site-header" data-intro-pending={pending} inert={pending}>
       <a className="wordmark" href="#home" aria-label="Steven — home">STEVEN</a>
@@ -38,7 +39,7 @@ function Header({ activePage, pending, onContactClick }) {
               </aside>
             )}
           <a href={`#${id}`} aria-label={label} aria-current={activePage === id ? 'location' : undefined}
-            onClick={id === 'contact' ? onContactClick : undefined}>
+            onClick={id === 'about' || id === 'contact' ? onSmoothNavigation : undefined}>
             <span className="nav-marker" aria-hidden="true">●</span>
             <span className="nav-label" aria-hidden="true">
               {[...label].map((letter, index) => streaks.includes(index)
@@ -85,6 +86,7 @@ export default function App() {
   const [nameFinished, setNameFinished] = useState(false);
   const [sceneAvailable, setSceneAvailable] = useState(false);
   const finishIntro = useCallback(() => setIntroPhase('done'), []);
+  useWheelGlide(introPhase === 'done', 'about');
 
   useEffect(() => {
     if (introPhase === 'done') return;
@@ -133,15 +135,17 @@ export default function App() {
     return () => { window.removeEventListener('hashchange', onHashChange); cancelAnimationFrame(frame); };
   }, [finishIntro]);
 
-  const scrollToContact = (event) => {
+  const scrollToSection = (event) => {
     if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const contact = document.getElementById('contact');
-    if (!contact) return;
+    const hash = event.currentTarget.hash;
+    const id = hash.slice(1);
+    const section = document.getElementById(id);
+    if (!section) return;
     event.preventDefault();
-    if (window.location.hash !== '#contact') window.history.pushState(null, '', '#contact');
-    setActivePage('contact');
+    if (window.location.hash !== hash) window.history.pushState(null, '', hash);
+    setActivePage(id);
     const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
-    contact.scrollIntoView({ behavior, block: 'start' });
+    section.scrollIntoView({ behavior, block: 'start' });
   };
 
   return (
@@ -157,7 +161,7 @@ export default function App() {
         </div>
       )}
       <div className="opening" id="home">
-        <Header activePage={activePage} pending={introPhase !== 'done'} onContactClick={scrollToContact} />
+        <Header activePage={activePage} pending={introPhase !== 'done'} onSmoothNavigation={scrollToSection} />
         <div className="opening__content" inert={introPhase !== 'done'}>
           <section id="hero" aria-label="Introduction">
             <ResonanceTitle introPhase={introPhase} onIntroComplete={finishIntro} onAvailable={setSceneAvailable} />
