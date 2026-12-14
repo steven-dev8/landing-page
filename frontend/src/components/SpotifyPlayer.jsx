@@ -92,11 +92,10 @@ export default function SpotifyPlayer({ hidden }) {
       if (player.current?.contains(event.target)) return;
       setExpanded(false);
       setHovered(false);
-      if (embed) setSelection(null);
     };
     document.addEventListener('pointerdown', dismiss);
     return () => document.removeEventListener('pointerdown', dismiss);
-  }, [expanded, embed]);
+  }, [expanded]);
 
   const showEmbed = (item) => {
     setPlaying(false);
@@ -135,7 +134,6 @@ export default function SpotifyPlayer({ hidden }) {
   };
 
   const close = () => {
-    if (embed) setSelection(null);
     setExpanded(false);
     setHovered(false);
   };
@@ -198,8 +196,9 @@ export default function SpotifyPlayer({ hidden }) {
         <span className="spotify-player__chip-label">{title || emptyLabel}</span>
         <span className="spotify-player__brand" aria-hidden="true" />
       </button>
-      {open && (
-        <div className="spotify-player__popover">
+      {/* Keep Spotify's iframe mounted when the panel closes so playback can continue. */}
+      {(open || embed) && (
+        <div className="spotify-player__popover" hidden={!open}>
           <section className="spotify-player__panel" id="spotify-play-history" aria-labelledby="spotify-history-title">
             <header className="spotify-player__panel-head">
               <h2 id="spotify-history-title">{historyTitle}</h2>
